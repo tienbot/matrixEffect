@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Эффект Матрицы</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #000;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px #0f0;
+        }
+        
+        #matrixButton {
+            padding: 15px 30px;
+            font-size: 18px;
+            background-color: #0f0;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        #matrixButton:hover {
+            background-color: #0c0;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px #0f0;
+        }
+        
+        #matrixButton:active {
+            transform: scale(0.95);
+        }
+        
+        .info {
+            color: #0a0;
+            font-size: 14px;
+            max-width: 500px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+        
+        /* Контейнер для анимации поверх всего */
+        #matrixOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .matrix-symbol {
+            position: absolute;
+            color: #0f0;
+            font-size: 20px;
+            font-weight: bold;
+            user-select: none;
+            text-shadow: 0 0 5px #0f0;
+            animation: fall linear forwards;
+        }
+        
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+        
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .control-label {
+            color: #0a0;
+            font-size: 14px;
+        }
+        
+        input[type="range"] {
+            width: 120px;
+        }
+        
+        .stats {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #0a0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Эффект Матрицы</h1>
+        <button id="matrixButton">Запустить Матрицу</button>
+        <div class="info">
+            Нажмите кнопку, чтобы активировать эффект падающих нулей и единиц, как в фильме "Матрица".
+            Анимация будет проигрываться в течение 3 секунд. При многократном нажатии эффект усиливается!
+        </div>
+        <div class="controls">
+            <div>
+                <span class="control-label">Скорость:</span>
+                <input type="range" id="speedControl" min="1" max="10" value="5">
+            </div>
+            <div>
+                <span class="control-label">Интенсивность:</span>
+                <input type="range" id="intensityControl" min="1" max="10" value="5">
+            </div>
+        </div>
+        <div class="stats">
+            Активных символов: <span id="symbolCount">0</span> |
+            Запусков: <span id="launchCount">0</span>
+        </div>
+    </div>
+
+    <!-- Контейнер для анимации поверх всего -->
+    <div id="matrixOverlay"></div>
+
+    <script>
+        // Время анимации в миллисекундах
+        const animationDuration = 3000;
+        
+        // Получаем элементы управления
+        const matrixButton = document.getElementById('matrixButton');
+        const speedControl = document.getElementById('speedControl');
+        const intensityControl = document.getElementById('intensityControl');
+        const matrixOverlay = document.getElementById('matrixOverlay');
+        const symbolCountElement = document.getElementById('symbolCount');
+        const launchCountElement = document.getElementById('launchCount');
+        
+        // Переменные для управления анимацией
+        let animationIntervals = [];
+        let activeSymbols = 0;
+        let launchCount = 0;
+        let currentIntensity = 5; // Базовая интенсивность
+        
+        // Функция для создания случайного символа (0 или 1)
+        function getRandomSymbol() {
+            return Math.random() > 0.5 ? '0' : '1';
+        }
+        
+        // Функция для создания падающего символа
+        function createFallingSymbol() {
+            const symbol = document.createElement('div');
+            symbol.className = 'matrix-symbol';
+            symbol.textContent = getRandomSymbol();
+            
+            // Случайная позиция по горизонтали
+            const left = Math.random() * window.innerWidth;
+            symbol.style.left = `${left}px`;
+            
+            // Начальная позиция сверху
+            symbol.style.top = '-30px';
+            
+            // Случайная скорость падения на основе контроля
+            const baseSpeed = 2 + (speedControl.value / 2);
+            const duration = baseSpeed + Math.random();
+            
+            // Применяем анимацию
+            symbol.style.animation = `fall ${duration}s linear forwards`;
+            
+            // Случайный размер символа
+            const size = 14 + Math.random() * 10;
+            symbol.style.fontSize = `${size}px`;
+            
+            // Случайная прозрачность
+            const opacity = 0.5 + Math.random() * 0.5;
+            symbol.style.opacity = opacity;
+            
+            // Добавляем символ в контейнер поверх всего
+            matrixOverlay.appendChild(symbol);
+            activeSymbols++;
+            updateSymbolCount();
+            
+            // Удаляем символ после завершения анимации
+            setTimeout(() => {
+                if (symbol.parentNode) {
+                    symbol.parentNode.removeChild(symbol);
+                    activeSymbols--;
+                    updateSymbolCount();
+                }
+            }, duration * 1000);
+        }
+        
+        // Основная функция эффекта Матрицы
+        function matrixEffect() {
+            launchCount++;
+            launchCountElement.textContent = launchCount;
+            
+            // Увеличиваем интенсивность с каждым запуском (но не более 20)
+            currentIntensity = Math.min(5 + launchCount * 2, 20);
+            
+            // Интенсивность на основе контроля и количества запусков
+            const intensity = currentIntensity * (intensityControl.value / 5);
+            
+            // Запускаем создание символов
+            const intervalId = setInterval(() => {
+                for (let i = 0; i < intensity; i++) {
+                    createFallingSymbol();
+                }
+            }, 50);
+            
+            animationIntervals.push(intervalId);
+            
+            // Останавливаем анимацию через заданное время
+            setTimeout(() => {
+                const index = animationIntervals.indexOf(intervalId);
+                if (index > -1) {
+                    clearInterval(intervalId);
+                    animationIntervals.splice(index, 1);
+                }
+            }, animationDuration);
+        }
+        
+        // Функция обновления счетчика символов
+        function updateSymbolCount() {
+            symbolCountElement.textContent = activeSymbols;
+        }
+        
+        // Добавляем обработчик события на кнопку
+        matrixButton.addEventListener('click', matrixEffect);
+        
+        // Обработчики для элементов управления
+        speedControl.addEventListener('input', function() {
+            // При изменении скорости перезапускаем все интервалы
+            animationIntervals.forEach(intervalId => {
+                clearInterval(intervalId);
+            });
+            animationIntervals = [];
+            
+            // Перезапускаем анимацию с новой скоростью
+            if (launchCount > 0) {
+                matrixEffect();
+            }
+        });
+        
+        intensityControl.addEventListener('input', function() {
+            // При изменении интенсивности перезапускаем все интервалы
+            animationIntervals.forEach(intervalId => {
+                clearInterval(intervalId);
+            });
+            animationIntervals = [];
+            
+            // Перезапускаем анимацию с новой интенсивностью
+            if (launchCount > 0) {
+                matrixEffect();
+            }
+        });
+        
+        // Обработчик изменения размера окна
+        window.addEventListener('resize', function() {
+            // При изменении размера окна очищаем анимацию
+            animationIntervals.forEach(intervalId => {
+                clearInterval(intervalId);
+            });
+            animationIntervals = [];
+            
+            // Очищаем символы
+            matrixOverlay.innerHTML = '';
+            activeSymbols = 0;
+            updateSymbolCount();
+            
+            // Перезапускаем анимацию
+            if (launchCount > 0) {
+                matrixEffect();
+            }
+        });
+        
+        // Инициализация счетчиков
+        updateSymbolCount();
+        launchCountElement.textContent = launchCount;
+    </script>
+</body>
+</html>
